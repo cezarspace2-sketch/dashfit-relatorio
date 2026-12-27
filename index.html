@@ -29,7 +29,7 @@ p{line-height:1.5}.legend{color:#9fd8b4;font-size:13px}
 <div class="metric"><b id="technique">-</b><span>Técnica</span></div>
 </div>
 <p id="measures"></p><p id="next"></p>
-<p class="legend">Verde forte: maior evolução no período. Verde fraco: evolução menor.</p>
+<p id="muscles" class="legend">Verde forte: maior evolução no período. Verde fraco: evolução menor.</p>
 </section></main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
@@ -48,6 +48,12 @@ async function load(){
  $('technique').textContent=a.technique_score??'-';
  $('measures').textContent=`Altura ${a.height_cm??'-'} cm • Peso ${a.weight_kg??'-'} kg • Salto ${a.vertical_jump_cm??'-'} cm`;
  $('next').textContent='Próximos passos: '+(a.next_steps||'-');
+ const labels={peito:'peito',costas:'costas',ombros:'ombros',bracos:'braços',abdomen:'abdômen',pernas:'pernas'};
+ if(d.top_muscles && d.top_muscles.length){
+   $('muscles').textContent='Músculos que mais evoluíram: '+d.top_muscles.map(m=>labels[m]||m).join(', ')+'. Verde forte: maior evolução.';
+ }
+ window.muscleScores=d.muscles||{};
+ if(window.applyMuscles)window.applyMuscles(window.muscleScores);
 }
 load().catch(e=>{$('name').textContent=e.message;});
 
@@ -77,30 +83,33 @@ function part(name,x,y,z,sx,sy,sz,glow,rz=0,rx=0){
  const w=new THREE.Mesh(g,wire);w.scale.set(1.015,1.015,1.015);m.add(w);
  athlete.add(m);return m;
 }
-// cabeça e pescoço
 part('base',0,2.42,0,.34,.42,.36,.18);
 part('base',0,1.98,0,.18,.24,.18,.22);
-// peito, costas e abdômen
-part('peito',-.34,1.62,.10,.36,.30,.24,.95,-.12);
-part('peito',.34,1.62,.10,.36,.30,.24,.95,.12);
-part('costas',0,1.55,-.16,.58,.48,.22,.45);
-part('abdomen',-.17,1.08,.13,.17,.22,.16,.55);
-part('abdomen',.17,1.08,.13,.17,.22,.16,.55);
-part('abdomen',-.16,.76,.12,.16,.20,.15,.45);
-part('abdomen',.16,.76,.12,.16,.20,.15,.45);
+part('peito',-.34,1.62,.10,.36,.30,.24,.35,-.12);
+part('peito',.34,1.62,.10,.36,.30,.24,.35,.12);
+part('costas',0,1.55,-.16,.58,.48,.22,.25);
+part('abdomen',-.17,1.08,.13,.17,.22,.16,.25);
+part('abdomen',.17,1.08,.13,.17,.22,.16,.25);
+part('abdomen',-.16,.76,.12,.16,.20,.15,.25);
+part('abdomen',.16,.76,.12,.16,.20,.15,.25);
 part('base',0,.42,0,.48,.30,.30,.25);
-// ombros e braços
 for(const s of[-1,1]){
- part('ombros',s*.72,1.72,0,.30,.30,.30,.75);
- part('bracos',s*.94,1.28,.02,.22,.43,.22,.85,s*-.16);
- part('bracos',s*1.08,.72,.04,.18,.42,.18,.55,s*-.08);
+ part('ombros',s*.72,1.72,0,.30,.30,.30,.3);
+ part('bracos',s*.94,1.28,.02,.22,.43,.22,.3,s*-.16);
+ part('bracos',s*1.08,.72,.04,.18,.42,.18,.25,s*-.08);
  part('base',s*1.13,.25,.05,.15,.22,.15,.22);
- // coxas, panturrilhas e pés
- part('pernas',s*.30,-.28,0,.30,.62,.30,1.0,s*.05);
- part('pernas',s*.34,-1.12,-.03,.22,.52,.22,.7);
+ part('pernas',s*.30,-.28,0,.30,.62,.30,.35,s*.05);
+ part('pernas',s*.34,-1.12,-.03,.22,.52,.22,.3);
  part('base',s*.36,-1.72,.14,.20,.11,.36,.25);
 }
 athlete.position.y=.05;
+window.applyMuscles=function(scores){
+ if(!scores)return;
+ for(const name of ['peito','costas','ombros','bracos','abdomen','pernas']){
+   if(mats[name])mats[name].emissiveIntensity=.08+Number(scores[name]||0)*1.25;
+ }
+};
+if(window.muscleScores)window.applyMuscles(window.muscleScores);
 let dragging=false,lastX=0,velocity=.012;
 box.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;box.setPointerCapture(e.pointerId);});
 box.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-lastX;lastX=e.clientX;athlete.rotation.y+=dx*.012;velocity=dx*.0006;});
@@ -120,5 +129,3 @@ addEventListener('resize',()=>{
 </script>
 </body>
 </html>
-Copiar página inteira
-Não consegui copiar automaticamente. Selecione o texto e copie com Command+C.
