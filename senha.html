@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DashFit — Nova senha</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#050807;color:#fff;font-family:Arial,sans-serif;padding:20px}
+main{width:min(420px,100%);background:#101713;border:1px solid #1f6f43;border-radius:18px;padding:24px}
+h1{color:#39ff88;margin:0 0 8px}p{color:#b9c9bf;line-height:1.5}label{display:block;margin:16px 0 6px}
+input{width:100%;padding:14px;border-radius:10px;border:1px solid #294536;background:#050807;color:#fff;font-size:16px}
+button{width:100%;margin-top:20px;padding:14px;border:0;border-radius:10px;background:#39ff88;color:#031007;font-weight:700;font-size:16px}
+#msg{min-height:24px}
+</style>
+</head>
+<body>
+<main>
+<h1>DashFit</h1>
+<p>Crie uma nova senha para sua conta.</p>
+<label for="senha">Nova senha</label>
+<input id="senha" type="password" autocomplete="new-password">
+<label for="confirmar">Confirmar nova senha</label>
+<input id="confirmar" type="password" autocomplete="new-password">
+<button id="salvar">Salvar nova senha</button>
+<p id="msg">Validando o link...</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://hxwwtdbbfcattspqweue.supabase.co";
+const SUPABASE_KEY = "COLE_AQUI_A_CHAVE_PUBLICA";
+const client = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const msg = document.getElementById("msg");
+const params = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
+let ready = false;
+(async () => {
+  const accessToken = params.get("access_token");
+  const refreshToken = params.get("refresh_token");
+  if (!accessToken || !refreshToken) {
+    msg.textContent = "Link inválido ou expirado. Peça um novo e-mail no aplicativo.";
+    return;
+  }
+  const { error } = await client.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+  if (error) {
+    msg.textContent = "Não foi possível validar o link: " + error.message;
+    return;
+  }
+  ready = true;
+  msg.textContent = "Link validado. Digite a nova senha.";
+})();
+document.getElementById("salvar").onclick = async () => {
+  const senha = document.getElementById("senha").value;
+  const confirmar = document.getElementById("confirmar").value;
+  if (!ready) { msg.textContent = "Aguarde a validação do link."; return; }
+  if (senha.length < 8) { msg.textContent = "Use pelo menos 8 caracteres."; return; }
+  if (senha !== confirmar) { msg.textContent = "As duas senhas não são iguais."; return; }
+  msg.textContent = "Salvando...";
+  const { error } = await client.auth.updateUser({ password: senha });
+  msg.textContent = error ? "Não foi possível salvar: " + error.message : "Senha alterada. Volte ao DashFit e entre com a nova senha.";
+};
+</script>
+</body>
+</html>
