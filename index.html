@@ -27,6 +27,8 @@ p{line-height:1.5}.legend{color:#9fd8b4;font-size:13px}
 <div class="metric"><b id="sessions">-</b><span>Treinos</span></div>
 <div class="metric"><b id="load">-</b><span>Carga interna</span></div>
 <div class="metric"><b id="technique">-</b><span>Técnica</span></div>
+<div class="metric"><b id="sleep">-</b><span>Sono médio</span></div>
+<div class="metric"><b id="readiness">-</b><span>Prontidão média</span></div>
 </div>
 <p id="measures"></p><p id="next"></p>
 <p id="muscles" class="legend">Verde forte: maior evolução no período. Verde fraco: evolução menor.</p>
@@ -46,6 +48,8 @@ async function load(){
  $('sessions').textContent=d.sessions??'-';
  $('load').textContent=d.internal_load??'-';
  $('technique').textContent=a.technique_score??'-';
+ $('sleep').textContent=d.average_sleep_hours!=null?d.average_sleep_hours+'h':'-';
+ $('readiness').textContent=d.average_readiness??'-';
  $('measures').textContent=`Altura ${a.height_cm??'-'} cm • Peso ${a.weight_kg??'-'} kg • Salto ${a.vertical_jump_cm??'-'} cm`;
  $('next').textContent='Próximos passos: '+(a.next_steps||'-');
  const labels={peito:'peito',costas:'costas',ombros:'ombros',bracos:'braços',abdomen:'abdômen',pernas:'pernas'};
