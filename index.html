@@ -14,7 +14,7 @@ h1{margin:0;color:#39ff88;font-size:30px}h2{margin:6px 0 0;font-size:24px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .metric{background:rgba(16,23,19,.92);border:1px solid #234433;border-radius:14px;padding:12px}
 .metric b{display:block;color:#39ff88;font-size:24px}.metric span{color:#b7d8c2;font-size:13px}
-p{line-height:1.5}.legend{color:#9fd8b4;font-size:13px}
+p{line-height:1.5}.legend{color:#9fd8b4;font-size:13px}.pain{color:#ff7a7a;font-weight:700}
 </style>
 </head>
 <body>
@@ -31,7 +31,8 @@ p{line-height:1.5}.legend{color:#9fd8b4;font-size:13px}
 <div class="metric"><b id="readiness">-</b><span>Prontidão média</span></div>
 </div>
 <p id="measures"></p><p id="next"></p>
-<p id="muscles" class="legend">Verde forte: maior evolução no período. Verde fraco: evolução menor.</p>
+<p id="muscles" class="legend">Verde forte: maior evolução no período. Verde fraco: evolução menor. Vermelho: atenção à dor.</p>
+<p id="pain" class="pain"></p>
 </section></main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
@@ -54,10 +55,14 @@ async function load(){
  $('next').textContent='Próximos passos: '+(a.next_steps||'-');
  const labels={peito:'peito',costas:'costas',ombros:'ombros',bracos:'braços',abdomen:'abdômen',pernas:'pernas'};
  if(d.top_muscles && d.top_muscles.length){
-   $('muscles').textContent='Músculos que mais evoluíram: '+d.top_muscles.map(m=>labels[m]||m).join(', ')+'. Verde forte: maior evolução.';
+   $('muscles').textContent='Músculos que mais evoluíram: '+d.top_muscles.map(m=>labels[m]||m).join(', ')+'. Verde forte: maior evolução. Vermelho: atenção à dor.';
+ }
+ if(d.pain_muscles && d.pain_muscles.length){
+   $('pain').textContent='Atenção à dor: '+d.pain_muscles.map(m=>labels[m]||m).join(', ')+' (em vermelho no personagem).';
  }
  window.muscleScores=d.muscles||{};
- if(window.applyMuscles)window.applyMuscles(window.muscleScores);
+ window.painMuscles=d.pain_muscles||[];
+ if(window.applyMuscles)window.applyMuscles(window.muscleScores,window.painMuscles);
 }
 load().catch(e=>{$('name').textContent=e.message;});
 
@@ -138,13 +143,22 @@ grid.position.y=-1.815;grid.material.transparent=true;grid.material.opacity=.25;
 
 athlete.scale.setScalar(.90);
 athlete.position.y=.24;
-window.applyMuscles=function(scores){
+window.applyMuscles=function(scores,pain=[]){
  if(!scores)return;
  for(const name of ['peito','costas','ombros','bracos','abdomen','pernas']){
-   if(mats[name])mats[name].emissiveIntensity=.04+Number(scores[name]||0)*1.65;
+   if(!mats[name])continue;
+   if(pain.includes(name)){
+     mats[name].color.set(0x2b0606);
+     mats[name].emissive.set(0xff2a2a);
+     mats[name].emissiveIntensity=1.8;
+   }else{
+     mats[name].color.set(0x062b16);
+     mats[name].emissive.set(0x39ff88);
+     mats[name].emissiveIntensity=.04+Number(scores[name]||0)*1.65;
+   }
  }
 };
-if(window.muscleScores)window.applyMuscles(window.muscleScores);
+if(window.muscleScores)window.applyMuscles(window.muscleScores,window.painMuscles||[]);
 
 let dragging=false,lastX=0,velocity=.010;
 box.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;box.setPointerCapture(e.pointerId);});
