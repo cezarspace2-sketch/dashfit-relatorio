@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Relatório DashFit</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#050807;color:#eafff1;font-family:Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#030605;color:#eafff1;font-family:Arial,sans-serif}
 main{max-width:560px;margin:0 auto;padding:20px 16px 32px}
-.card{background:#0b120e;border:1px solid #1f7a45;border-radius:22px;padding:20px;box-shadow:0 0 32px rgba(57,255,136,.14)}
+.card{background:radial-gradient(circle at 50% 28%,#10251a 0,#0b120e 48%,#050807 100%);border:1px solid #1f7a45;border-radius:22px;padding:20px;box-shadow:0 0 38px rgba(57,255,136,.16)}
 h1{margin:0;color:#39ff88;font-size:30px}h2{margin:6px 0 0;font-size:24px}
-#scene{height:430px;margin:8px -8px 0;touch-action:none;cursor:grab}
+#scene{height:520px;margin:4px -8px 0;touch-action:none;cursor:grab}
 .hint{text-align:center;color:#9fd8b4;font-size:13px;margin:2px 0 14px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.metric{background:#101713;border:1px solid #234433;border-radius:14px;padding:12px}
+.metric{background:rgba(16,23,19,.92);border:1px solid #234433;border-radius:14px;padding:12px}
 .metric b{display:block;color:#39ff88;font-size:24px}.metric span{color:#b7d8c2;font-size:13px}
 p{line-height:1.5}.legend{color:#9fd8b4;font-size:13px}
 </style>
@@ -59,66 +59,146 @@ load().catch(e=>{$('name').textContent=e.message;});
 
 const box=$('scene');
 const scene=new THREE.Scene();
-const camera=new THREE.PerspectiveCamera(38,box.clientWidth/box.clientHeight,.1,100);
-camera.position.set(0,1.55,6.4);
+scene.fog=new THREE.Fog(0x030605,8,15);
+const camera=new THREE.PerspectiveCamera(36,box.clientWidth/box.clientHeight,.1,100);
+camera.position.set(0,1.15,8.4);
+camera.lookAt(0,.3,0);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
 renderer.setSize(box.clientWidth,box.clientHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 box.appendChild(renderer.domElement);
-scene.add(new THREE.AmbientLight(0xffffff,.75));
-const light=new THREE.PointLight(0x39ff88,45);light.position.set(2.5,3.5,4);scene.add(light);
-const rim=new THREE.PointLight(0x00c8ff,18);rim.position.set(-3,2,-3);scene.add(rim);
+scene.add(new THREE.AmbientLight(0xd8ffe6,.55));
+const key=new THREE.PointLight(0x39ff88,55);key.position.set(2.8,4,4.5);scene.add(key);
+const rim=new THREE.PointLight(0x00e5ff,28);rim.position.set(-3.5,2.4,-3.5);scene.add(rim);
+const fill=new THREE.PointLight(0xffffff,12);fill.position.set(-2,1,4);scene.add(fill);
 
 const athlete=new THREE.Group();scene.add(athlete);
 const mats={};
-function material(name,glow){
- if(!mats[name])mats[name]=new THREE.MeshStandardMaterial({color:0x062b16,emissive:0x39ff88,emissiveIntensity:glow,roughness:.35,metalness:.1,transparent:true,opacity:.88});
+function material(name,glow=.25){
+ if(!mats[name]){
+   mats[name]=new THREE.MeshPhysicalMaterial({
+     color:name==='base'?0x07130d:0x07351b,
+     emissive:0x39ff88,emissiveIntensity:glow,
+     roughness:.28,metalness:.05,transparent:true,
+     opacity:name==='base'?.58:.9,clearcoat:.55,clearcoatRoughness:.35
+   });
+ }
  return mats[name];
 }
-const wire=new THREE.MeshBasicMaterial({color:0x39ff88,wireframe:true,transparent:true,opacity:.28});
-function part(name,x,y,z,sx,sy,sz,glow,rz=0,rx=0){
- const g=new THREE.SphereGeometry(1,28,20);
- const m=new THREE.Mesh(g,material(name,glow));
- m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.z=rz;m.rotation.x=rx;
- const w=new THREE.Mesh(g,wire);w.scale.set(1.015,1.015,1.015);m.add(w);
+const wire=new THREE.MeshBasicMaterial({color:0x8dffb8,wireframe:true,transparent:true,opacity:.13});
+function addMesh(geometry,name,x,y,z,sx=1,sy=1,sz=1,rz=0,rx=0,ry=0){
+ const m=new THREE.Mesh(geometry,material(name));
+ m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.set(rx,ry,rz);
+ const w=new THREE.Mesh(geometry,wire);w.scale.set(1.012,1.012,1.012);m.add(w);
  athlete.add(m);return m;
 }
-part('base',0,2.42,0,.34,.42,.36,.18);
-part('base',0,1.98,0,.18,.24,.18,.22);
-part('peito',-.34,1.62,.10,.36,.30,.24,.35,-.12);
-part('peito',.34,1.62,.10,.36,.30,.24,.35,.12);
-part('costas',0,1.55,-.16,.58,.48,.22,.25);
-part('abdomen',-.17,1.08,.13,.17,.22,.16,.25);
-part('abdomen',.17,1.08,.13,.17,.22,.16,.25);
-part('abdomen',-.16,.76,.12,.16,.20,.15,.25);
-part('abdomen',.16,.76,.12,.16,.20,.15,.25);
-part('base',0,.42,0,.48,.30,.30,.25);
-for(const s of[-1,1]){
- part('ombros',s*.72,1.72,0,.30,.30,.30,.3);
- part('bracos',s*.94,1.28,.02,.22,.43,.22,.3,s*-.16);
- part('bracos',s*1.08,.72,.04,.18,.42,.18,.25,s*-.08);
- part('base',s*1.13,.25,.05,.15,.22,.15,.22);
- part('pernas',s*.30,-.28,0,.30,.62,.30,.35,s*.05);
- part('pernas',s*.34,-1.12,-.03,.22,.52,.22,.3);
- part('base',s*.36,-1.72,.14,.20,.11,.36,.25);
+function ellipsoid(name,x,y,z,sx,sy,sz,rz=0,rx=0,ry=0){
+ return addMesh(new THREE.SphereGeometry(1,36,24),name,x,y,z,sx,sy,sz,rz,rx,ry);
 }
-athlete.position.y=.05;
+function capsule(name,x1,y1,z1,x2,y2,z2,radius){
+ const a=new THREE.Vector3(x1,y1,z1),b=new THREE.Vector3(x2,y2,z2);
+ const dir=new THREE.Vector3().subVectors(b,a);
+ const length=Math.max(.01,dir.length()-radius*1.15);
+ const m=new THREE.Mesh(new THREE.CapsuleGeometry(radius,length,10,24),material(name));
+ m.position.copy(a).add(b).multiplyScalar(.5);
+ m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
+ const w=new THREE.Mesh(m.geometry,wire);w.scale.set(1.015,1.005,1.015);m.add(w);
+ athlete.add(m);return m;
+}
+
+// Silhueta corporal escura por baixo dos músculos
+ellipsoid('base',0,2.48,0,.31,.40,.34);
+ellipsoid('base',0,2.12,.02,.20,.20,.20);
+capsule('base',0,2.02,0,0,.48,0,.48);
+ellipsoid('base',0,.42,0,.50,.34,.32);
+for(const s of[-1,1]){
+ capsule('base',s*.58,1.78,0,s*1.02,.72,.02,.20);
+ capsule('base',s*1.02,.72,.02,s*1.10,.18,.05,.15);
+ capsule('base',s*.30,.38,0,s*.36,-.72,0,.27);
+ capsule('base',s*.36,-.72,0,s*.38,-1.58,-.02,.19);
+}
+
+// Cabeça, mandíbula e pescoço
+ellipsoid('base',0,2.50,.02,.30,.39,.33);
+ellipsoid('base',0,2.24,.08,.22,.18,.22);
+capsule('base',-.13,2.18,0,-.20,1.88,.02,.11);
+capsule('base',.13,2.18,0,.20,1.88,.02,.11);
+
+// Trapézio, peito e costas
+ellipsoid('costas',0,1.91,-.10,.55,.24,.24,0,-.12);
+for(const s of[-1,1]){
+ ellipsoid('peito',s*.31,1.66,.20,.34,.25,.17,s*-.10,-.08,s*.08);
+ ellipsoid('peito',s*.30,1.45,.20,.30,.17,.15,s*-.05);
+ ellipsoid('costas',s*.38,1.42,-.20,.30,.48,.16,s*.22,.08);
+ ellipsoid('costas',s*.24,1.08,-.20,.22,.38,.14,s*.10);
+}
+// Abdômen definido e oblíquos
+for(let row=0;row<3;row++){
+ for(const s of[-1,1]){
+   ellipsoid('abdomen',s*.155,1.16-row*.27,.24,.145,.125,.105);
+ }
+}
+for(const s of[-1,1]){
+ capsule('abdomen',s*.42,1.24,.14,s*.34,.55,.16,.105);
+ ellipsoid('base',s*.25,.38,.12,.25,.22,.20);
+ ellipsoid('costas',s*.24,.34,-.18,.26,.28,.18);
+}
+
+// Ombros, braços e antebraços
+for(const s of[-1,1]){
+ ellipsoid('ombros',s*.68,1.78,.02,.30,.31,.30);
+ ellipsoid('ombros',s*.76,1.62,.10,.24,.30,.24,s*-.15);
+ capsule('bracos',s*.76,1.58,.08,s*.96,1.02,.10,.205); // bíceps
+ capsule('bracos',s*.74,1.56,-.13,s*.94,1.00,-.10,.19); // tríceps
+ ellipsoid('base',s*.98,.94,.02,.16,.16,.16); // cotovelo
+ capsule('bracos',s*.98,.92,.03,s*1.08,.38,.06,.155); // antebraço
+ ellipsoid('base',s*1.10,.18,.08,.13,.24,.14,s*-.05); // mão
+}
+
+// Coxas, joelhos, panturrilhas e pés
+for(const s of[-1,1]){
+ ellipsoid('pernas',s*.31,.02,.10,.29,.55,.27,s*.04);
+ ellipsoid('pernas',s*.20,-.18,.20,.17,.42,.18,s*-.08);
+ ellipsoid('pernas',s*.44,-.12,.10,.18,.46,.20,s*.08);
+ capsule('pernas',s*.32,.28,-.16,s*.36,-.58,-.14,.22); // posterior
+ ellipsoid('base',s*.37,-.72,.10,.17,.17,.17); // joelho
+ ellipsoid('pernas',s*.38,-1.08,-.10,.21,.42,.21); // panturrilha
+ capsule('pernas',s*.38,-.82,.08,s*.39,-1.50,.04,.115); // canela
+ ellipsoid('base',s*.40,-1.68,.16,.17,.10,.34); // pé
+}
+
+// Anéis de escaneamento e base luminosa
+const ringMat=new THREE.MeshBasicMaterial({color:0x39ff88,transparent:true,opacity:.35,side:THREE.DoubleSide});
+for(const [y,r,op] of [[1.72,.92,.20],[.55,.78,.16],[-.72,.62,.14]]){
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(r,.008,8,90),ringMat.clone());
+ ring.material.opacity=op;ring.position.y=y;ring.rotation.x=Math.PI/2;athlete.add(ring);
+}
+const floor=new THREE.Mesh(new THREE.RingGeometry(.72,1.02,80),new THREE.MeshBasicMaterial({color:0x39ff88,transparent:true,opacity:.28,side:THREE.DoubleSide}));
+floor.rotation.x=-Math.PI/2;floor.position.y=-1.82;athlete.add(floor);
+const grid=new THREE.PolarGridHelper(1.05,12,5,64,0x39ff88,0x14532d);
+grid.position.y=-1.815;grid.material.transparent=true;grid.material.opacity=.28;athlete.add(grid);
+
+athlete.scale.setScalar(.88);
+athlete.position.y=.24;
 window.applyMuscles=function(scores){
  if(!scores)return;
  for(const name of ['peito','costas','ombros','bracos','abdomen','pernas']){
-   if(mats[name])mats[name].emissiveIntensity=.08+Number(scores[name]||0)*1.25;
+   if(mats[name])mats[name].emissiveIntensity=.10+Number(scores[name]||0)*1.35;
  }
 };
 if(window.muscleScores)window.applyMuscles(window.muscleScores);
-let dragging=false,lastX=0,velocity=.012;
+
+let dragging=false,lastX=0,velocity=.010;
 box.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;box.setPointerCapture(e.pointerId);});
 box.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-lastX;lastX=e.clientX;athlete.rotation.y+=dx*.012;velocity=dx*.0006;});
 box.addEventListener('pointerup',()=>dragging=false);
 box.addEventListener('pointercancel',()=>dragging=false);
 function animate(){
  requestAnimationFrame(animate);
- if(!dragging){athlete.rotation.y+=velocity;velocity+=(.012-velocity)*.02;}
- athlete.position.y=.05+Math.sin(performance.now()*.0016)*.025;
+ const t=performance.now()*.001;
+ if(!dragging){athlete.rotation.y+=velocity;velocity+=(.010-velocity)*.02;}
+ athlete.position.y=.24+Math.sin(t*1.5)*.022;
+ athlete.scale.setScalar(.88+Math.sin(t*1.5)*.003);
  renderer.render(scene,camera);
 }
 animate();
