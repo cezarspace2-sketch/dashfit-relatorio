@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Relatório DashFit</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#030605;color:#eafff1;font-family:Arial,sans-serif}
-main{max-width:560px;margin:0 auto;padding:20px 16px 32px}
-.card{background:radial-gradient(circle at 50% 30%,#0d2116 0,#0b120e 50%,#050807 100%);border:1px solid #1f7a45;border-radius:22px;padding:20px;box-shadow:0 0 38px rgba(57,255,136,.14)}
-h1{margin:0;color:#39ff88;font-size:30px}h2{margin:6px 0 0;font-size:24px}
-#scene{height:520px;margin:4px -8px 0;touch-action:none;cursor:grab}
-.hint{text-align:center;color:#9fd8b4;font-size:13px;margin:2px 0 14px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.metric{background:rgba(16,23,19,.92);border:1px solid #234433;border-radius:14px;padding:12px}
-.metric b{display:block;color:#39ff88;font-size:24px}.metric span{color:#b7d8c2;font-size:13px}
+body{margin:0;background:#07110b;color:#eafff1;font-family:Arial,sans-serif}
+main{max-width:920px;margin:0 auto;padding:18px 14px 8px}
+.card{background:#102018;border:1px solid #294536;border-radius:16px;padding:18px}
+h1{color:#39ff88;margin:0}h2{margin:6px 0 12px}
+#scene{height:360px;border-radius:14px;background:#0b1711;touch-action:none;cursor:grab}
+.hint{color:#9fd8b4;font-size:13px;text-align:center;margin:8px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.metric{background:#0b1711;border:1px solid #294536;border-radius:12px;padding:12px;text-align:center}
+.metric b{display:block;font-size:24px;color:#39ff88}.metric span{color:#9fd8b4;font-size:13px}
 p{line-height:1.5}.legend{color:#9fd8b4;font-size:13px}.pain{color:#ff7a7a;font-weight:700}
 </style>
 </head>
@@ -39,6 +39,7 @@ p{line-height:1.5}.legend{color:#9fd8b4;font-size:13px}.pain{color:#ff7a7a;font-
 import * as THREE from 'three';
 const token=new URLSearchParams(location.search).get('token');
 const $=id=>document.getElementById(id);
+const labels={peito:'Peito',costas:'Costas',ombros:'Ombros',ombro:'Ombros',bracos:'Braços',braco:'Braços',pernas:'Pernas',perna:'Pernas',abdomen:'Abdômen',core:'Core',gluteos:'Glúteos',panturrilhas:'Panturrilhas'};
 async function load(){
  if(!token)throw new Error('Link sem código.');
  const r=await fetch('https://hxwwtdbbfcattspqweue.supabase.co/functions/v1/swift-responder?token='+encodeURIComponent(token));
@@ -51,131 +52,170 @@ async function load(){
  $('technique').textContent=a.technique_score??'-';
  $('sleep').textContent=d.average_sleep_hours!=null?d.average_sleep_hours+'h':'-';
  $('readiness').textContent=d.average_readiness??'-';
- $('measures').textContent=`Altura ${a.height_cm??'-'} cm • Peso ${a.weight_kg??'-'} kg • Salto ${a.vertical_jump_cm??'-'} cm`;
- $('next').textContent='Próximos passos: '+(a.next_steps||'-');
- const labels={peito:'peito',costas:'costas',ombros:'ombros',bracos:'braços',abdomen:'abdômen',pernas:'pernas'};
- if(d.top_muscles && d.top_muscles.length){
-   $('muscles').textContent='Músculos que mais evoluíram: '+d.top_muscles.map(m=>labels[m]||m).join(', ')+'. Verde forte: maior evolução. Vermelho: atenção à dor.';
+ const medidas=[];
+ if(a.height_cm)medidas.push('Altura: '+a.height_cm+' cm');
+ if(a.weight_kg)medidas.push('Peso: '+a.weight_kg+' kg');
+ if(a.vertical_jump_cm)medidas.push('Salto vertical: '+a.vertical_jump_cm+' cm');
+ $('measures').textContent=medidas.join(' · ');
+ if(a.next_steps)$('next').textContent='Próximos passos: '+a.next_steps;
+ if(d.top_muscles&&d.top_muscles.length){
+  $('muscles').textContent='Maior evolução: '+d.top_muscles.map(m=>labels[m]||m).join(', ')+'. Verde forte: maior evolução. Vermelho: atenção à dor.';
  }
- if(d.pain_muscles && d.pain_muscles.length){
-   $('pain').textContent='Atenção à dor: '+d.pain_muscles.map(m=>labels[m]||m).join(', ')+' (em vermelho no personagem).';
+ if(d.pain_muscles&&d.pain_muscles.length){
+  $('pain').textContent='Atenção à dor: '+d.pain_muscles.map(m=>labels[m]||m).join(', ')+' (em vermelho no personagem).';
  }
  window.muscleScores=d.muscles||{};
  window.painMuscles=d.pain_muscles||[];
  if(window.applyMuscles)window.applyMuscles(window.muscleScores,window.painMuscles);
 }
 load().catch(e=>{$('name').textContent=e.message;});
-
 const box=$('scene');
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(36,box.clientWidth/box.clientHeight,.1,100);
-camera.position.set(0,1.1,8.2);
-camera.lookAt(0,.3,0);
+camera.position.set(0,1.1,8.2);camera.lookAt(0,.3,0);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
 renderer.setSize(box.clientWidth,box.clientHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 box.appendChild(renderer.domElement);
-scene.add(new THREE.AmbientLight(0xd8ffe6,.45));
-const key=new THREE.PointLight(0x39ff88,42);key.position.set(2.5,4,4.5);scene.add(key);
-const rim=new THREE.PointLight(0x00e5ff,20);rim.position.set(-3.5,2.4,-3.5);scene.add(rim);
-
-const athlete=new THREE.Group();scene.add(athlete);
-const mats={};
-function material(name){
- if(!mats[name]){
-   mats[name]=new THREE.MeshPhysicalMaterial({
-     color:name==='base'?0x050d08:0x062b16,
-     emissive:0x39ff88,emissiveIntensity:name==='base'?.05:.06,
-     roughness:.32,metalness:.04,transparent:true,
-     opacity:name==='base'?.62:.94,clearcoat:.45
-   });
- }
- return mats[name];
+scene.add(new THREE.AmbientLight(0xffffff,.85));
+const luz=new THREE.DirectionalLight(0xffffff,1.6);luz.position.set(3,5,5);scene.add(luz);
+const corpo=new THREE.Group();scene.add(corpo);
+const partes={};
+function parte(nome,geo,x,y,z,rz=0){
+ const mat=new THREE.MeshStandardMaterial({color:0x2e7d4f,roughness:.55});
+ const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.z=rz;corpo.add(m);
+ (partes[nome]=partes[nome]||[]).push(m);return m;
 }
-const wire=new THREE.MeshBasicMaterial({color:0x8dffb8,wireframe:true,transparent:true,opacity:.10});
-function ellipsoid(name,x,y,z,sx,sy,sz,rz=0,rx=0){
- const g=new THREE.SphereGeometry(1,32,22);
- const m=new THREE.Mesh(g,material(name));
- m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.z=rz;m.rotation.x=rx;
- const w=new THREE.Mesh(g,wire);w.scale.set(1.015,1.015,1.015);m.add(w);
- athlete.add(m);return m;
-}
-function capsule(name,x1,y1,z1,x2,y2,z2,radius){
- const a=new THREE.Vector3(x1,y1,z1),b=new THREE.Vector3(x2,y2,z2);
- const dir=new THREE.Vector3().subVectors(b,a);
- const length=Math.max(.01,dir.length()-radius*1.1);
- const m=new THREE.Mesh(new THREE.CapsuleGeometry(radius,length,8,20),material(name));
- m.position.copy(a).add(b).multiplyScalar(.5);
- m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
- const w=new THREE.Mesh(m.geometry,wire);w.scale.set(1.02,1.005,1.02);m.add(w);
- athlete.add(m);return m;
-}
-
-ellipsoid('base',0,2.50,0,.27,.38,.30);
-capsule('base',0,2.16,0,0,1.88,0,.14);
-capsule('base',0,1.82,0,0,.52,0,.37);
-ellipsoid('base',0,.42,0,.39,.28,.26);
-for(const s of[-1,1]){
- capsule('base',s*.44,1.76,0,s*.78,.72,.02,.145);
- capsule('base',s*.78,.72,.02,s*.84,.18,.05,.11);
- ellipsoid('base',s*.86,.05,.07,.10,.20,.11);
- capsule('base',s*.22,.34,0,s*.27,-.72,0,.20);
- capsule('base',s*.27,-.72,0,s*.29,-1.56,-.02,.135);
- ellipsoid('base',s*.30,-1.70,.14,.14,.09,.30);
-}
-
-for(const s of[-1,1]){
- ellipsoid('peito',s*.21,1.62,.30,.23,.20,.14,s*-.08);
- ellipsoid('costas',s*.24,1.38,-.28,.22,.42,.13,s*.16);
- ellipsoid('ombros',s*.50,1.78,.01,.20,.22,.20);
- capsule('bracos',s*.58,1.58,.03,s*.76,1.00,.05,.135);
- capsule('bracos',s*.78,.94,.04,s*.84,.42,.06,.105);
- ellipsoid('pernas',s*.23,-.05,.08,.20,.50,.19,s*.03);
- ellipsoid('pernas',s*.28,-1.12,-.07,.15,.36,.15);
-}
-ellipsoid('abdomen',0,1.08,.32,.25,.34,.13);
-ellipsoid('abdomen',0,.68,.30,.22,.24,.12);
-
-const floor=new THREE.Mesh(new THREE.RingGeometry(.58,.86,72),new THREE.MeshBasicMaterial({color:0x39ff88,transparent:true,opacity:.30,side:THREE.DoubleSide}));
-floor.rotation.x=-Math.PI/2;floor.position.y=-1.82;athlete.add(floor);
-const grid=new THREE.PolarGridHelper(.9,10,4,56,0x39ff88,0x14532d);
-grid.position.y=-1.815;grid.material.transparent=true;grid.material.opacity=.25;athlete.add(grid);
-
-athlete.scale.setScalar(.90);
-athlete.position.y=.24;
-window.applyMuscles=function(scores,pain=[]){
- if(!scores)return;
- for(const name of ['peito','costas','ombros','bracos','abdomen','pernas']){
-   if(!mats[name])continue;
-   if(pain.includes(name)){
-     mats[name].color.set(0x2b0606);
-     mats[name].emissive.set(0xff2a2a);
-     mats[name].emissiveIntensity=1.8;
-   }else{
-     mats[name].color.set(0x062b16);
-     mats[name].emissive.set(0x39ff88);
-     mats[name].emissiveIntensity=.04+Number(scores[name]||0)*1.65;
-   }
- }
+parte('cabeca',new THREE.SphereGeometry(.42,32,24),0,2.15,0);
+parte('peito',new THREE.CapsuleGeometry(.55,.75,8,20),0,1.15,0);
+parte('abdomen',new THREE.CapsuleGeometry(.43,.45,8,20),0,.28,0);
+parte('ombros',new THREE.SphereGeometry(.30,24,18),-.72,1.55,0);
+parte('ombros',new THREE.SphereGeometry(.30,24,18),.72,1.55,0);
+parte('bracos',new THREE.CapsuleGeometry(.20,.75,8,16),-.95,.82,0,.18);
+parte('bracos',new THREE.CapsuleGeometry(.20,.75,8,16),.95,.82,0,-.18);
+parte('pernas',new THREE.CapsuleGeometry(.27,.95,8,18),-.34,-.78,0,.06);
+parte('pernas',new THREE.CapsuleGeometry(.27,.95,8,18),.34,-.78,0,-.06);
+parte('panturrilhas',new THREE.CapsuleGeometry(.19,.55,8,16),-.40,-1.72,0,.03);
+parte('panturrilhas',new THREE.CapsuleGeometry(.19,.55,8,16),.40,-1.72,0,-.03);
+window.applyMuscles=function(scores,pain){
+ const dor=new Set(pain||[]);
+ Object.entries(partes).forEach(([nome,lista])=>{
+  const valor=Number(scores?.[nome]??0);
+  const cor=dor.has(nome)?0xff3b30:(valor>0?new THREE.Color().setHSL(.36,1,Math.min(.62,.28+valor*.05)).getHex():0x2e7d4f);
+  lista.forEach(m=>m.material.color.setHex(cor));
+ });
 };
 if(window.muscleScores)window.applyMuscles(window.muscleScores,window.painMuscles||[]);
-
-let dragging=false,lastX=0,velocity=.010;
-box.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;box.setPointerCapture(e.pointerId);});
-box.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-lastX;lastX=e.clientX;athlete.rotation.y+=dx*.012;velocity=dx*.0006;});
-box.addEventListener('pointerup',()=>dragging=false);
-box.addEventListener('pointercancel',()=>dragging=false);
-function animate(){
- requestAnimationFrame(animate);
- if(!dragging){athlete.rotation.y+=velocity;velocity+=(.010-velocity)*.02;}
- athlete.position.y=.24+Math.sin(performance.now()*.0015)*.02;
- renderer.render(scene,camera);
+let arrastando=false,ultimoX=0,velocidade=.008;
+box.addEventListener('pointerdown',e=>{arrastando=true;ultimoX=e.clientX;box.setPointerCapture(e.pointerId)});
+box.addEventListener('pointermove',e=>{if(!arrastando)return;corpo.rotation.y+=(e.clientX-ultimoX)*.012;ultimoX=e.clientX});
+box.addEventListener('pointerup',()=>{arrastando=false});
+box.addEventListener('pointercancel',()=>{arrastando=false});
+function animar(){requestAnimationFrame(animar);if(!arrastando)corpo.rotation.y+=velocidade;renderer.render(scene,camera)}
+animar();
+addEventListener('resize',()=>{camera.aspect=box.clientWidth/box.clientHeight;camera.updateProjectionMatrix();renderer.setSize(box.clientWidth,box.clientHeight)});
+</script>
+<style>
+#dashfitInterativo{max-width:920px;margin:18px auto;padding:0 14px 28px;color:#eafff1;font-family:Arial,sans-serif}
+#dashfitInterativo .df-card{background:#102018;border:1px solid #294536;border-radius:16px;padding:16px;margin:14px 0}
+#dashfitInterativo h2{color:#39ff88;margin:4px 0 10px}
+#dashfitInterativo details{background:#0b1711;border:1px solid #294536;border-radius:12px;padding:12px;margin:10px 0}
+#dashfitInterativo summary{cursor:pointer;font-weight:800;color:#39ff88}
+#dashfitInterativo .df-periodos{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+#dashfitInterativo button{border:1px solid #294536;background:#000;color:#fff;border-radius:999px;padding:9px 13px;font-weight:800;cursor:pointer}
+#dashfitInterativo button.ativo{background:#39ff88;color:#101418}
+#dashfitInterativo .df-lance{display:flex;align-items:center;gap:10px;padding:4px 0}
+#dashfitInterativo .df-lance span{flex:1}
+#dashfitInterativo .pos{color:#39ff88}#dashfitInterativo .neg{color:#ff5a5a}
+#dashfitInterativo svg.df-grafico{width:100%;height:auto;background:#07110b;border-radius:10px}
+</style>
+<section id="dashfitInterativo">
+<div class="df-card"><h2>Relatório interativo</h2><div>Escolha o período. As árvores, os gráficos e o Diário de Jogo acompanham.</div>
+<div class="df-periodos">
+<button data-df-periodo="relatorio" class="ativo">Período do relatório</button>
+<button data-df-periodo="30">Último mês</button>
+<button data-df-periodo="90">Últimos 3 meses</button>
+<button data-df-periodo="tudo">Tudo</button>
+</div><div id="dfResumo"></div></div>
+<details open><summary>Dash de treinamento</summary><div id="dfTreinamento"></div></details>
+<details open><summary>Dash de capacidade</summary><div id="dfCapacidade"></div></details>
+<details open><summary>Diário de Jogo</summary><div id="dfDiario"></div></details>
+</section>
+<script>
+(function(){
+const token=new URLSearchParams(location.search).get('token');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const parseData=s=>{s=String(s||'');let m=s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);if(m)return new Date(+m[3],+m[2]-1,+m[1]);m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?new Date(+m[1],+m[2]-1,+m[3]):null};
+let dados=null,periodo='relatorio';
+function dentro(data){
+ const d=parseData(data);if(!d)return periodo==='tudo';
+ if(periodo==='tudo')return true;
+ if(periodo==='relatorio'){
+   const ini=parseData(dados.period_start||dados.dashboard?.period_start),fim=parseData(dados.period_end||dados.dashboard?.period_end);
+   return (!ini||d>=ini)&&(!fim||d<=new Date(fim.getTime()+86400000-1));
+ }
+ const limite=new Date();limite.setDate(limite.getDate()-Number(periodo));return d>=limite;
 }
-animate();
-addEventListener('resize',()=>{
- camera.aspect=box.clientWidth/box.clientHeight;camera.updateProjectionMatrix();
- renderer.setSize(box.clientWidth,box.clientHeight);
-});
+function grafico(titulo,pontos){
+ pontos=(pontos||[]).map(p=>({data:p.data||p.date,valor:Number(p.valor??p.value)})).filter(p=>Number.isFinite(p.valor)&&dentro(p.data)).sort((a,b)=>(parseData(a.data)||0)-(parseData(b.data)||0));
+ if(!pontos.length)return '<p>Sem pontos neste período.</p>';
+ const vals=pontos.map(p=>p.valor),min=Math.min(...vals),max=Math.max(...vals),amp=(max-min)||1;
+ const xy=pontos.map((p,i)=>[35+(pontos.length===1?315:i/(pontos.length-1)*630),135-((p.valor-min)/amp)*105]);
+ const cor=/negativ/i.test(titulo)?'#ff5a5a':'#39ff88';
+ return '<svg class="df-grafico" viewBox="0 0 700 165" role="img" aria-label="'+esc(titulo)+'">'
+ +'<line x1="35" y1="135" x2="665" y2="135" stroke="#294536"/>'
+ +'<polyline fill="none" stroke="'+cor+'" stroke-width="3" points="'+xy.map(p=>p.join(',')).join(' ')+'"/>'
+ +xy.map((p,i)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="'+cor+'"/><text x="'+p[0]+'" y="'+(p[1]-9)+'" fill="#eafff1" font-size="12" text-anchor="middle">'+esc(pontos[i].valor)+'</text><text x="'+p[0]+'" y="155" fill="#9fd8b4" font-size="11" text-anchor="middle">'+esc(String(pontos[i].data||'').slice(0,10))+'</text>').join('')
+ +'</svg>';
+}
+function series(lista){
+ if(!Array.isArray(lista)||!lista.length)return '<p>Sem dados neste relatório.</p>';
+ return lista.map(item=>{
+  const titulo=item.titulo||item.nome||item.label||item.cap||'Gráfico';
+  const pontos=item.pontos||item.points||item.dados||[];
+  return '<details><summary>'+esc(titulo)+(item.resumo?' · '+esc(item.resumo):'')+'</summary>'+grafico(titulo,pontos)+'</details>';
+ }).join('');
+}
+function travinha(l){
+ if(!['Gol','Chute a gol','Chute para fora'].includes(l.nome))return '';
+ const z=String(l.zona||'').toLowerCase();
+ const px=l.posX??(z.includes('direita')?82:z.includes('esquerda')?18:50);
+ const py=l.posY??(z.includes('alto')?22:z.includes('baixo')?78:50);
+ const cx=Math.max(4,Math.min(96,12+Number(px)*.76)),cy=Math.max(4,Math.min(62,8+Number(py)*.5));
+ return '<svg width="72" height="48" viewBox="0 0 100 66" style="background:#0a2e1a;border-radius:4px;flex:none"><rect x="12" y="8" width="76" height="50" fill="none" stroke="#39ff88" stroke-width="3"/><line x1="37" y1="8" x2="37" y2="58" stroke="#9db8a6"/><line x1="62" y1="8" x2="62" y2="58" stroke="#9db8a6"/><line x1="12" y1="33" x2="88" y2="33" stroke="#9db8a6"/><circle cx="'+cx+'" cy="'+cy+'" r="5" fill="#ffffff"/></svg>';
+}
+function render(){
+ if(!dados)return;
+ const dash=dados.dashboard||{},resumo=dash.resumo||{};
+ document.getElementById('dfResumo').innerHTML=
+  '<p><strong>'+esc(dados.athlete_name||dash.athlete_name||'Atleta')+'</strong> · '+esc(dados.period_label||dash.periodo||'')+'</p>'
+  +((resumo.fortes||[]).length?'<p class="pos"><strong>Pontos fortes:</strong> '+resumo.fortes.map(esc).join(' · ')+'</p>':'')
+  +((resumo.atencao||[]).length?'<p class="neg"><strong>Pede atenção:</strong> '+resumo.atencao.map(esc).join(' · ')+'</p>':'');
+ document.getElementById('dfTreinamento').innerHTML=series(dash.treinamento);
+ document.getElementById('dfCapacidade').innerHTML=series(dash.capacidades);
+ const eventos=((dash.diario||{}).eventos_todos||(dash.diario||{}).eventos||[]).filter(e=>dentro(e.data));
+ document.getElementById('dfDiario').innerHTML=eventos.length?eventos.map(e=>{
+  const lances=[...(e.lances||[])].sort((a,b)=>a.minuto-b.minuto);
+  const pos=lances.filter(l=>l.positivo).length,neg=lances.length-pos;
+  return '<details open><summary>'+esc(String(e.data||'').slice(0,16))+' · '+esc(e.contra||'-')+' · Positivos '+pos+' · Negativos '+neg+'</summary>'
+   +grafico('Diário de Jogo — positivos por evento',[{data:e.data,valor:pos}])
+   +grafico('Diário de Jogo — negativos por evento',[{data:e.data,valor:neg}])
+   +lances.map(l=>'<div class="df-lance '+(l.positivo?'pos':'neg')+'"><span>'+esc(l.minuto)+"' "+esc(l.nome)+(l.zona?' · '+esc(l.zona):'')+(l.obs?' · '+esc(l.obs):'')+'</span>'+travinha(l)+'</div>').join('')
+   +'</details>';
+ }).join(''):'<p>Sem eventos do Diário neste período.</p>';
+}
+document.querySelectorAll('[data-df-periodo]').forEach(b=>b.addEventListener('click',()=>{
+ periodo=b.dataset.dfPeriodo;
+ document.querySelectorAll('[data-df-periodo]').forEach(x=>x.classList.toggle('ativo',x===b));
+ render();
+}));
+if(token){
+ fetch('https://hxwwtdbbfcattspqweue.supabase.co/functions/v1/swift-responder?token='+encodeURIComponent(token))
+ .then(r=>{if(!r.ok)throw new Error('Relatório não encontrado ou link expirado.');return r.json()})
+ .then(d=>{dados=d;render()})
+ .catch(e=>{document.getElementById('dfResumo').textContent=e.message});
+}
+})();
 </script>
 </body>
 </html>
